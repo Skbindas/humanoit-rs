@@ -1,0 +1,17 @@
+{
+  "source": "64dc5580248f692a78f174cbdcfbeec1912998b3",
+  "date": "2026-12-21",
+  "driver": "617.42",
+  "measurements": {
+    "devices": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU"
+    ],
+    "engine": "OPTIX",
+    "version": "5.2.6 LTS",
+    "samples": 24,
+    "times": [
+      34.127
+    ],
+    "src": "8563b5ee9726668118bbb0f995ba0361880697f6d3918f508e262d26d0c66052"
+  }
+}

@@ -2,6 +2,14 @@
 
 Zero-Node, zero-Python, pure-Rust 3D character studio built for **Android ARM64, Windows, Linux, and macOS** — upgraded with a **Humanoit v1.2-inspired 9-Stage Node Wizard**, persistent **`Allow One Time` / `Always Allow` / `Always Allow All`** approval gates, **native 8-tool MCP server**, and direct **[`kimodo-rs`](https://github.com/Skbindas/kimodo-rs) auto-rig & animation baking**.
 
+## RTX 3050 laptop benchmark · 21 December 2026
+
+Blender Cycles rendered the exported athletic character in 34.127 s at 1280 × 720, 24 samples, with the RTX 3050 Laptop GPU selected as the only OptiX device. This is one cold render under shared load.
+
+![humanoit-rs rendered example](docs/rtx3050/preview.png)
+
+[Method and raw measurements](docs/rtx3050/README.md) · [Build instructions and tutorials](https://elnavix.online/products/rust/humanoit-rs/)
+
 ## What's New in `v0.2.0`
 - **9-Stage Offline Browser Node-Graph Wizard (`/wizard`)** — zero Node.js, zero npm, zero CDN:
   1. `Ideation` → 2. `Preview Assets (10 Views)` → 3. `Body (Meta MHR)` → 4. `Head & Face` → 5. `Hair Strands` → 6. `Clothing & Cloth` → 7. `Final Fitting` → 8. **`Animation (kimodo-rs)`** → 9. `Export Final .GLB`

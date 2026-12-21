@@ -1,0 +1,10 @@
+[package]
+name = "humanoit-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+humanoit-core = { path = "../humanoit-core" }
+humanoit-cloth = { path = "../humanoit-cloth" }
+humanoit-hair = { path = "../humanoit-hair" }

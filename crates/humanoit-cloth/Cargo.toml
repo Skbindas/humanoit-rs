@@ -1,0 +1,8 @@
+[package]
+name = "humanoit-cloth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+humanoit-core = { path = "../humanoit-core" }

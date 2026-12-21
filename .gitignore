@@ -1,0 +1,14 @@
+# Rust build outputs
+target/
+
+# Large binary assets / generated renders (download locally as needed)
+assets/
+out/
+wizard_state.json
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+__pycache__/

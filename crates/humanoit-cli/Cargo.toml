@@ -1,0 +1,15 @@
+[package]
+name = "humanoit-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "humanoit"
+path = "src/main.rs"
+
+[dependencies]
+humanoit-core = { path = "../humanoit-core" }
+humanoit-cloth = { path = "../humanoit-cloth" }
+humanoit-hair = { path = "../humanoit-hair" }
+humanoit-mcp = { path = "../humanoit-mcp" }

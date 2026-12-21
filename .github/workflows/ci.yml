@@ -1,0 +1,33 @@
+name: CI (Linux, Windows, macOS)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release
+        run: cargo build --release
+      - name: Run unit tests
+        run: cargo test --release
+      - name: Smoke test CLI & Wizard
+        shell: bash
+        run: |
+          BIN="./target/release/humanoit"
+          [ -f "./target/release/humanoit.exe" ] && BIN="./target/release/humanoit.exe"
+          "$BIN" spec
+          "$BIN" wizard status
+          "$BIN" wizard approve --stage ideation --mode allow_once
+          "$BIN" wizard approve --stage preview_assets --mode always_allow
+          "$BIN" wizard approve --mode always_allow_all
+          "$BIN" wizard reset
+          rm -f wizard_state.json

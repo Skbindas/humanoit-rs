@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Humanoit-rs v0.2.0 — 9-Stage Character Wizard</title>
+<style>
+  :root {
+    --bg: #121110;
+    --panel: #1b1917;
+    --card: #211f1c;
+    --border: #33302b;
+    --text: #efeae2;
+    --muted: #a1998e;
+    --amber: #e2a03f;
+    --orange: #e06d44;
+    --blue: #4a9eff;
+    --green: #38c172;
+    --teal: #2dd4bf;
+    --red: #ef5350;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; background: #161412; border-bottom: 1px solid var(--border); z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-right: 8px; }
+  .brand .ver { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #2d261e; color: var(--amber); border: 1px solid #4d3e2a; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .pill:hover { border-color: #5b5449; }
+  .pill.on { background: #14332d; border-color: var(--teal); color: var(--teal); }
+  .pill.warn.on { background: #3b2419; border-color: var(--orange); color: #ffb397; }
+  .pill.primary { background: #213752; border-color: var(--blue); color: #b9dbff; }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.on .dot { background: var(--teal); }
+  .pill.mcp .dot { background: var(--green); }
+  .spacer { flex: 1; }
+
+  /* Sub progress strip */
+  .strip {
+    display: flex; gap: 6px; align-items: center; overflow-x: auto;
+    padding: 8px 16px; background: #181614; border-bottom: 1px solid var(--border); font-size: 11px;
+  }
+  .step-chip {
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .step-chip.needs_review { border-color: var(--amber); color: var(--amber); background: #2b2316; }
+  .step-chip.approved_once { border-color: var(--green); color: #9be8bc; background: #162a1e; }
+  .step-chip.approved_always { border-color: var(--teal); color: #9ef2e7; background: #122a27; }
+
+  /* Dot-grid canvas */
+  .canvas-wrap {
+    flex: 1; overflow: auto; position: relative;
+    background-image: radial-gradient(#2d2a26 1px, transparent 1px);
+    background-size: 24px 24px;
+    padding: 36px 40px 80px;
+  }
+  .graph { position: relative; display: flex; align-items: flex-start; gap: 48px; min-width: max-content; }
+  svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+
+  /* Node card */
+  .node {
+    position: relative; width: 296px; flex-shrink: 0; z-index: 2;
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.42); display: flex; flex-direction: column;
+  }
+  .node.needs_review { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(226,160,63,.25), 0 12px 32px rgba(0,0,0,.5); }
+  .node.approved_once { border-color: #2f7d50; }
+  .node.approved_always { border-color: #1f8a7d; }
+  .node.locked { opacity: 0.72; }
+
+  .node-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; border-bottom: 1px solid var(--border);
+  }
+  .node-title { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+  .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .04em; }
+  .badge.locked { background: #2b2926; color: #9c958a; }
+  .badge.needs_review { background: #3b2e16; color: var(--amber); }
+  .badge.approved_once { background: #163322; color: var(--green); }
+  .badge.approved_always { background: #113632; color: var(--teal); }
+
+  .node-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+  .notes {
+    max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    background: #171513; border: 1px solid #2b2824; border-radius: 8px; padding: 8px;
+  }
+  .note-item { font-size: 11.5px; color: #ddd6cb; background: #25221e; padding: 5px 8px; border-radius: 6px; border-left: 2px solid var(--blue); }
+  .note-empty { font-size: 11px; color: #6e675e; font-style: italic; }
+
+  .chat-row { display: flex; gap: 6px; }
+  .chat-row input {
+    flex: 1; background: #151311; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 12px; padding: 7px 9px; outline: none;
+  }
+  .chat-row input:focus { border-color: var(--blue); }
+
+  .btn {
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+    font-size: 11.5px; font-weight: 600; cursor: pointer; background: #2b2824; color: var(--text);
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.once { background: #1b3a28; border-color: var(--green); color: #b5f5cf; }
+  .btn.always { background: #133b36; border-color: var(--teal); color: #9ff7ec; }
+  .btn.revoke { background: #38211f; border-color: #8f433d; color: #ffb4ae; }
+  .btn.action { background: #203756; border-color: var(--blue); color: #cbe4ff; width: 100%; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row .btn { flex: 1; }
+
+  /* Approval popup modal (suppressed automatically when Always Allow is ON!) */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 440px; background: #1f1d1a; border: 1px solid var(--amber);
+    border-radius: 16px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 17px; color: var(--amber); }
+  .modal p { margin: 0 0 16px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .modal-btns { display: flex; flex-direction: column; gap: 8px; }
+  .modal-btns .btn { padding: 10px 14px; font-size: 13px; text-align: left; }
+
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #142a26; border: 1px solid var(--teal); color: #b5faf0;
+    padding: 9px 16px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 200;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span>Humanoit-rs</span>
+    <span class="ver">v0.2.0 Wizard</span>
+  </div>
+  <button id="btnAlwaysAll" class="pill" onclick="toggleAlwaysAll()">
+    <span class="dot"></span><span>Always Allow All: OFF</span>
+  </button>
+  <button class="pill" onclick="resetAll()">Reset Approvals</button>
+  <button id="btnNano" class="pill warn" onclick="toggleApi('nano_banana')">Nano Banana (Optional)</button>
+  <button id="btnTripo" class="pill warn" onclick="toggleApi('tripo_paid')">Tripo Paid (Optional)</button>
+  <button id="btnGnm" class="pill" onclick="toggleApi('gnm_head')">Google GNM Head</button>
+  <span class="pill mcp"><span class="dot"></span>MCP Ready</span>
+  <div class="spacer"></div>
+  <button class="pill primary" onclick="copyInstructions()">Copy LLM Instructions</button>
+  <a class="pill" href="/" style="text-decoration:none">3D Editor</a>
+</div>
+
+<div id="strip" class="strip"></div>
+
+<div class="canvas-wrap" id="wrap">
+  <div class="graph" id="graph">
+    <svg class="wires" id="wires"></svg>
+  </div>
+</div>
+
+<!-- Interactive Approval Gate Modal (NEVER shown if stage or global Always Allow is enabled!) -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Approve Stage</h3>
+    <p id="modalDesc">Choose whether to approve this stage once or always allow it without future popups.</p>
+    <div class="modal-btns">
+      <button class="btn once" onclick="confirmModal('allow_once')">Allow One Time — approve only this run</button>
+      <button class="btn always" onclick="confirmModal('always_allow')">Always Allow This Stage — skip popup next time</button>
+      <button class="btn always" onclick="confirmModal('always_allow_all')">Always Allow All Stages — zero popups globally</button>
+      <button class="btn" onclick="closeModal()">Cancel / Keep Reviewing</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'humanoit_wizard_v2_prefs';
+let state = null;
+let pendingStage = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function saveLocalPrefs() {
+  if (!state) return;
+  const prefs = {
+    always_allow_all: state.always_allow_all,
+    always_stages: state.stages.filter(s => s.always_allow).map(s => s.id),
+  };
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (_) {}
+}
+
+async function apiGet(path) {
+  const r = await fetch(path);
+  return r.json();
+}
+
+async function loadState() {
+  state = await apiGet('/api/wizard/state');
+  saveLocalPrefs();
+  render();
+}
+
+function render() {
+  if (!state) return;
+  const ba = document.getElementById('btnAlwaysAll');
+  ba.classList.toggle('on', !!state.always_allow_all);
+  ba.querySelector('span:last-child').textContent = state.always_allow_all ? 'Always Allow All: ON' : 'Always Allow All: OFF';
+
+  document.getElementById('btnNano').classList.toggle('on', !!state.nano_banana);
+  document.getElementById('btnTripo').classList.toggle('on', !!state.tripo_paid);
+  document.getElementById('btnGnm').classList.toggle('on', !!state.gnm_head);
+
+  const strip = document.getElementById('strip');
+  strip.innerHTML = state.stages.map((s, i) =>
+    `<div class="step-chip ${s.status}" onclick="focusStage(${i})">${i+1}. ${s.title}</div>`
+  ).join('<span style="color:#4b463f">›</span>');
+
+  const graph = document.getElementById('graph');
+  graph.querySelectorAll('.node').forEach(n => n.remove());
+
+  state.stages.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = `node ${s.status}`;
+    div.id = `node-${s.id}`;
+    const badgeLabel = s.status === 'approved_always' ? 'Always Allowed'
+      : s.status === 'approved_once' ? 'Approved Once'
+      : s.status === 'needs_review' ? 'Needs Review' : 'Locked';
+    const notesHtml = s.notes.length
+      ? s.notes.map(n => `<div class="note-item">${escapeHtml(n)}</div>`).join('')
+      : `<div class="note-empty">No feedback yet.</div>`;
+
+    const actionHtml = s.id === 'animation'
+      ? `<button class="btn action" onclick="runKimodoAnimate()">Run kimodo-rs Auto-Rig & Animate</button>`
+      : '';
+
+    const gateBtns = s.always_allow
+      ? `<button class="btn revoke" onclick="approveDirect('${s.id}','revoke')">Revoke Always Allow</button>`
+      : `<button class="btn once" onclick="requestApprove('${s.id}','${escapeHtml(s.title)}')">Allow Once</button>
+         <button class="btn always" onclick="approveDirect('${s.id}','always_allow')">Always Allow</button>`;
+
+    div.innerHTML = `
+      <div class="node-hdr">
+        <div class="node-title"><span style="color:var(--muted)">${i+1}.</span> ${s.title}</div>
+        <span class="badge ${s.status}">${badgeLabel}</span>
+      </div>
+      <div class="node-body">
+        <div class="desc">${escapeHtml(s.description)}</div>
+        ${actionHtml}
+        <div class="notes">${notesHtml}</div>
+        <div class="chat-row">
+          <input id="inp-${s.id}" placeholder="Feedback for agent..." onkeydown="if(event.key==='Enter')sendNote('${s.id}')">
+          <button class="btn" onclick="sendNote('${s.id}')">Send</button>
+        </div>
+        <div class="btn-row">${gateBtns}</div>
+      </div>`;
+    graph.appendChild(div);
+  });
+  requestAnimationFrame(drawWires);
+}
+
+function drawWires() {
+  const svg = document.getElementById('wires');
+  const gRect = document.getElementById('graph').getBoundingClientRect();
+  svg.innerHTML = '';
+  for (let i = 0; i < state.stages.length - 1; i++) {
+    const a = document.getElementById(`node-${state.stages[i].id}`);
+    const b = document.getElementById(`node-${state.stages[i+1].id}`);
+    if (!a || !b) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const x1 = ra.right - gRect.left, y1 = ra.top - gRect.top + 48;
+    const x2 = rb.left - gRect.left, y2 = rb.top - gRect.top + 48;
+    const cx = (x1 + x2) / 2;
+    const st = state.stages[i].status;
+    const col = st === 'approved_always' ? '#2dd4bf' : st === 'approved_once' ? '#38c172' : '#4a453e';
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('stroke', col);
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('fill', 'none');
+    svg.appendChild(path);
+  }
+}
+
+function requestApprove(stageId, title) {
+  const s = state.stages.find(x => x.id === stageId);
+  // Respect persistent Always Allow — zero popups!
+  if (!s || !s.needs_popup || state.always_allow_all || s.always_allow) {
+    approveDirect(stageId, 'allow_once');
+    return;
+  }
+  pendingStage = stageId;
+  document.getElementById('modalTitle').textContent = `Approve: ${title}`;
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal() {
+  pendingStage = null;
+  document.getElementById('modalBg').classList.remove('open');
+}
+
+async function confirmModal(mode) {
+  const sid = pendingStage || 'ideation';
+  closeModal();
+  await approveDirect(sid, mode);
+}
+
+async function approveDirect(stageId, mode) {
+  const res = await apiGet(`/api/wizard/approve?stage=${encodeURIComponent(stageId)}&mode=${encodeURIComponent(mode)}`);
+  toast(res.message || 'Updated');
+  await loadState();
+}
+
+async function toggleAlwaysAll() {
+  const mode = state.always_allow_all ? 'revoke_all' : 'always_allow_all';
+  const res = await apiGet(`/api/wizard/approve?stage=ideation&mode=${mode}`);
+  toast(res.message || 'Toggled');
+  await loadState();
+}
+
+async function resetAll() {
+  const res = await apiGet('/api/wizard/reset');
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  toast(res.message || 'All approvals reset');
+  await loadState();
+}
+
+async function toggleApi(key) {
+  const nextVal = state[key] ? '0' : '1';
+  await apiGet(`/api/wizard/toggle?key=${encodeURIComponent(key)}&val=${nextVal}`);
+  toast(`${key}: ${nextVal === '1' ? 'ON' : 'OFF'}`);
+  await loadState();
+}
+
+async function sendNote(stageId) {
+  const inp = document.getElementById(`inp-${stageId}`);
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  await apiGet(`/api/wizard/feedback?stage=${encodeURIComponent(stageId)}&msg=${encodeURIComponent(msg)}`);
+  toast('Feedback saved');
+  await loadState();
+}
+
+async function copyInstructions() {
+  const r = await fetch('/api/wizard/llm-instructions');
+  const txt = await r.text();
+  try { await navigator.clipboard.writeText(txt); toast('LLM MCP instructions copied!'); }
+  catch (_) { alert(txt); }
+}
+
+async function runKimodoAnimate() {
+  toast('Running kimodo-rs auto-rig & bake...');
+  const r = await apiGet('/api/wizard/animate');
+  toast(r.ok ? `Baked: ${r.out || 'animated.glb'}` : `Note: ${r.error || 'kimodo-rs unavailable'}`);
+  await loadState();
+}
+
+function focusStage(idx) {
+  const s = state.stages[idx];
+  const el = document.getElementById(`node-${s.id}`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+window.addEventListener('resize', drawWires);
+loadState();
+</script>
+</body>
+</html>
